@@ -10,6 +10,7 @@ import { ExtendedPort } from "./serial/SerialAPI";
 import Hardware from "../hardware";
 import { addMissingVirtualCommands } from "../hardware-virtual";
 import { DelimiterParser } from "@serialport/parser-delimiter";
+import { withHighByte } from "./twoByteCommands";
 
 // The battery is polled every few seconds, so its traffic would flood the logs
 const isSilentCommand = (cmd?: string) => cmd?.startsWith("wireless.battery") ?? false;
@@ -223,7 +224,9 @@ class Device implements DeviceClass {
     if (args && args.length > 0) {
       request = `${request} ${args.join(" ")}`;
     }
-    request += "\n";
+    // The firmware reads a few 16-bit settings as two numbers; only what goes
+    // over the wire changes, not what the cache in command() keeps
+    request = `${withHighByte(request)}\n`;
 
     return new Promise<string>(resolve => {
       this.callbacks.push(resolve);
@@ -239,7 +242,8 @@ class Device implements DeviceClass {
     if (args && args.length > 0) {
       request = `${request} ${args.join(" ")}`;
     }
-    request += "\n";
+    // Same as in serialRequest()
+    request = `${withHighByte(request)}\n`;
 
     let returnValue = "";
     await (this.port as HID).sendData(

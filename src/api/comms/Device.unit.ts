@@ -451,6 +451,67 @@ describe("Device", () => {
     });
   });
 
+  describe("settings the firmware reads as two bytes", () => {
+    const serialDevice = async () => {
+      const serialParams = {
+        path: "/dev/ttyUSB0",
+        device: {
+          info: { vendor: "Dygma", product: "Sonsei", keyboardType: "wireless" },
+          usb: { vendorId: 0x35ef, productId: 0x0001 },
+        },
+      };
+      const dev = new Device(serialParams as any, "serial");
+      const mockPort = new SerialPort({ path: "/dev/ttyUSB0", baudRate: 115200, autoOpen: false });
+      const written: string[] = [];
+      mockPort.write = function (data: any, encoding?: any, cb?: any): boolean {
+        written.push(String(data));
+        if (writeStream !== undefined) writeStream.emit("data", ".");
+        if (cb) cb(null);
+        return true;
+      };
+      await dev.addPort(mockPort);
+      written.length = 0; // drop the help request from addPort
+      return { dev, written };
+    };
+
+    it("sends a delay above 255 with its high byte, and caches the plain value", async () => {
+      const { dev, written } = await serialDevice();
+
+      await dev.command("mouse.accelDelay", "600");
+      expect(written).toEqual(["mouse.accelDelay 600 2\n"]);
+
+      // A later read, e.g. by Preferences or a backup, gets 600 rather than "600 2"
+      expect(await dev.command("mouse.accelDelay")).toBe("600");
+    });
+
+    it("also covers the form the restore after flashing uses, with the value inside the command", async () => {
+      const { dev, written } = await serialDevice();
+
+      await dev.command("mouse.accelDelay 600");
+      expect(written).toEqual(["mouse.accelDelay 600 2\n"]);
+    });
+
+    it("sends values up to 255 unchanged", async () => {
+      const { dev, written } = await serialDevice();
+
+      await dev.command("mouse.speedDelay", "10");
+      await dev.command("qukeys.holdTimeout", "150");
+      expect(written).toEqual(["mouse.speedDelay 10\n", "qukeys.holdTimeout 150\n"]);
+    });
+
+    it("does the same over HID", async () => {
+      const mockHidInstance = new HID();
+      mockHidInstance.sendData = vi.fn().mockImplementation((req, onData) => {
+        onData(".");
+        return Promise.resolve();
+      });
+      const dev = new Device(mockHidInstance as any, "hid");
+
+      await dev.hidRequest("mouse.wheelDelay", "600");
+      expect(mockHidInstance.sendData).toHaveBeenCalledWith("mouse.wheelDelay 600 2\n", expect.any(Function), expect.any(Function));
+    });
+  });
+
   describe("write_parts", () => {
     it("should recursively write split chunks and trigger the callback", async () => {
       const serialParams = {
