@@ -326,9 +326,17 @@ const Preferences = (props: PreferencesProps) => {
       }
 
       // MOUSE variables commands
+      /* The three delays have no slider of their own, but saveKeymapChanges()
+       * writes all seven mouse values. They are read here too, so a save keeps
+       * what the keyboard has for any delay whose slider was not moved, rather
+       * than writing the starting values from initialKBData. */
       await state.currentDevice.command("mouse.speed").then((speed: string) => {
         const speedParsed = speed ? parseInt(speed, 10) : 1;
         newKbData.mouseSpeed = speedParsed;
+      });
+
+      await state.currentDevice.command("mouse.speedDelay").then((speedDelay: string) => {
+        newKbData.mouseSpeedDelay = speedDelay ? parseInt(speedDelay, 10) : 2;
       });
 
       await state.currentDevice.command("mouse.accelSpeed").then((accelSpeed: string) => {
@@ -336,9 +344,17 @@ const Preferences = (props: PreferencesProps) => {
         newKbData.mouseAccelSpeed = accelSpeedParsed;
       });
 
+      await state.currentDevice.command("mouse.accelDelay").then((accelDelay: string) => {
+        newKbData.mouseAccelDelay = accelDelay ? parseInt(accelDelay, 10) : 2;
+      });
+
       await state.currentDevice.command("mouse.wheelSpeed").then((wheelSpeed: string) => {
         const wheelSpeedParsed = wheelSpeed ? parseInt(wheelSpeed, 10) : 1;
         newKbData.mouseWheelSpeed = wheelSpeedParsed;
+      });
+
+      await state.currentDevice.command("mouse.wheelDelay").then((wheelDelay: string) => {
+        newKbData.mouseWheelDelay = wheelDelay ? parseInt(wheelDelay, 10) : 100;
       });
 
       await state.currentDevice.command("mouse.speedLimit").then((speedLimit: string) => {
