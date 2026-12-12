@@ -1,5 +1,23 @@
 # Bazecor
 
+## GLUPSK fork
+
+Dygma's Bazecor 1.13.0 (tag `v1.13.0`) with fixes for settings the firmware keeps as two bytes.
+The fixed Bazecor is on branch `bazecor-v1.13.0-glupsk`. Branch `development` is Dygma's code at `v1.13.0`, unchanged.
+
+## GLUPSK changes
+
+- A mouse key delay or Qukeys hold timeout above 255 ms is no longer cut short. The firmware reads these as two numbers, a low and a high byte, but Bazecor sent one, so 600 ms was stored as 88 ms.
+- Saving preferences keeps the mouse key delays you didn't change, instead of writing Bazecor's starting values over them.
+
+---
+
+DYGMA'S ORIGINAL README FOLLOWS.
+
+---
+
+# Bazecor
+
 ![Bazecor screenshot](data/screenshot.png)
 
 ## About
